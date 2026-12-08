@@ -4,14 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080d16">
-  <meta name="description" content="WORLD SIMULATOR — explore the real world in an interactive 3D map.">
+  <meta name="description" content="WORLD SIMULATOR — explore the real world in an interactive 3D globe.">
   <title>WORLD SIMULATOR — Explore Earth</title>
-  <link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
-  <link rel="preconnect" href="https://tiles.openfreemap.org">
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
   <style>
     :root{color-scheme:dark;--bg:#080d16;--panel:#101927;--line:#233247;--muted:#8fa2ba;--text:#edf4ff;--accent:#69d5c4;--gold:#f2c879}
     *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    button{font:inherit;color:inherit;cursor:pointer} .app{height:100%;display:grid;grid-template-rows:66px 1fr}
+    button,input{font:inherit;color:inherit}button{cursor:pointer}.app{height:100%;display:grid;grid-template-rows:66px 1fr}
     header{display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#0b121e;z-index:3}
     .brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border:1px solid #3c7f7b;border-radius:11px;display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:18px;background:#102b2d}
     .brand strong{letter-spacing:.13em;font-size:13px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em;margin-top:2px}
@@ -21,35 +20,31 @@
     .section{border-top:1px solid var(--line);padding-top:17px;margin-top:18px}.section h2{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#b7c6d9;margin:0 0 12px}
     .location-card{border:1px solid #31504f;background:linear-gradient(135deg,#142d31,#14202c);border-radius:12px;padding:13px;margin-bottom:10px}.location-card strong{font-size:14px}.location-card p{font-size:11px;color:#a9bac8;margin:4px 0 0}
     .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.action{background:#172438;border:1px solid var(--line);padding:10px;border-radius:9px;text-align:left;font-size:11px}.action:hover,.action.active{border-color:#69d5c4;color:var(--accent);background:#173033}
-    .note{font-size:11px;color:var(--muted);line-height:1.55}.metric{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1c2a3a;font-size:11px}.metric span:last-child{color:#d5e3f2}
-    .map-wrap{position:relative;min-width:0;min-height:0}#map{position:absolute;inset:0;background:#101d2a}.map-overlay{position:absolute;z-index:1;top:16px;left:16px;display:flex;gap:8px;flex-wrap:wrap}.map-chip{background:#0b1422eF;border:1px solid #34455b;border-radius:8px;padding:8px 11px;font-size:11px;backdrop-filter:blur(10px)}
-    .map-tools{position:absolute;z-index:1;right:16px;top:16px;display:grid;gap:8px}.tool{background:#0b1422ed;border:1px solid #34455b;border-radius:8px;padding:9px 12px;font-size:11px}.tool:hover{border-color:var(--accent)}
-    .map-footer{position:absolute;z-index:1;left:16px;bottom:16px;max-width:min(520px,calc(100% - 32px));background:#0b1422eF;border:1px solid #34455b;border-radius:9px;padding:9px 12px;color:#aabbd0;font-size:10px;backdrop-filter:blur(10px)}
-    .inspector{position:absolute;z-index:2;right:16px;top:66px;width:min(310px,calc(100% - 32px));background:#0d1725f5;border:1px solid #40546b;border-radius:12px;padding:15px;box-shadow:0 16px 42px #0008;backdrop-filter:blur(14px);display:none}
-    .inspector.open{display:block}.inspector-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}
-    .inspector-kicker{color:var(--accent);font-size:9px;font-weight:800;letter-spacing:.17em}.inspector h3{font-size:17px;margin:5px 0 3px}
+    .note{font-size:11px;color:var(--muted);line-height:1.55}.metric{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #1c2a3a;font-size:11px}.metric span:last-child{color:#d5e3f2;text-align:right}
+    .map-wrap{position:relative;min-width:0;min-height:0}#cesiumContainer{position:absolute;inset:0;background:#101d2a}.map-overlay{position:absolute;z-index:2;top:16px;left:16px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}.map-chip{background:#0b1422eF;border:1px solid #34455b;border-radius:8px;padding:8px 11px;font-size:11px;backdrop-filter:blur(10px)}
+    .map-tools{position:absolute;z-index:2;right:16px;top:16px;display:grid;gap:8px}.tool{background:#0b1422ed;border:1px solid #34455b;border-radius:8px;padding:9px 12px;font-size:11px}.tool:hover{border-color:var(--accent)}
+    .map-footer{position:absolute;z-index:2;left:16px;bottom:16px;max-width:min(560px,calc(100% - 32px));background:#0b1422eF;border:1px solid #34455b;border-radius:9px;padding:9px 12px;color:#aabbd0;font-size:10px;backdrop-filter:blur(10px)}
+    .inspector{position:absolute;z-index:3;right:16px;top:66px;width:min(310px,calc(100% - 32px));background:#0d1725f5;border:1px solid #40546b;border-radius:12px;padding:15px;box-shadow:0 16px 42px #0008;backdrop-filter:blur(14px);display:none}
+    .inspector.open{display:block}.inspector-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}.inspector-kicker{color:var(--accent);font-size:9px;font-weight:800;letter-spacing:.17em}.inspector h3{font-size:17px;margin:5px 0 3px}
     .inspector-sub{font-size:10px;color:var(--muted);margin:0 0 12px}.inspector-close{border:1px solid var(--line);background:#172438;border-radius:7px;width:28px;height:28px}
     .inspector-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inspector-field{background:#142235;border:1px solid #26394e;border-radius:8px;padding:9px;min-width:0}
-    .inspector-field small{display:block;color:#91a6bd;font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
-    .inspector-field strong{display:block;color:#edf4ff;font-size:12px;font-weight:600;overflow-wrap:anywhere}
-    .inspector-note{font-size:10px;color:#9aadc2;line-height:1.45;margin:11px 0 0}
-    .map-canvas-building{cursor:pointer}
-
-    .maplibregl-ctrl-group{background:#101927!important;border:1px solid #34455b!important}.maplibregl-ctrl button span{filter:invert(1)}.maplibregl-ctrl-attrib{background:#0b1422d9!important;color:#aabbd0!important}.maplibregl-ctrl-attrib a{color:#69d5c4!important}
-    @media(max-width:760px){.app{grid-template-rows:58px 1fr}header{padding:0 13px}.top-right .status:nth-child(2){display:none}main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.sidebar{max-height:220px;padding:14px 15px;border-right:0;border-bottom:1px solid var(--line)}.sidebar h1{font-size:20px;margin:4px 0}.intro{margin-bottom:10px}.section{display:none}.location-card{padding:9px;margin:8px 0 0}.map-wrap{min-height:300px}.map-overlay{top:10px;left:10px}.map-tools{right:10px;top:10px}.map-footer{left:10px;bottom:10px}}
+    .inspector-field small{display:block;color:#91a6bd;font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}.inspector-field strong{display:block;color:#edf4ff;font-size:12px;font-weight:600;overflow-wrap:anywhere}.inspector-note{font-size:10px;color:#9aadc2;line-height:1.45;margin:11px 0 0}
+    .setup-shade{position:absolute;z-index:5;inset:0;background:#050a12d9;display:grid;place-items:center;padding:20px}.setup-card{width:min(440px,100%);background:#101927;border:1px solid #34455b;border-radius:16px;padding:24px;box-shadow:0 24px 80px #000b}.setup-card h2{margin:6px 0 8px;font-size:22px}.setup-card p{color:#aabbd0;font-size:12px;line-height:1.6}.setup-card input{width:100%;margin:8px 0 10px;background:#091321;border:1px solid #40546b;border-radius:8px;padding:12px;outline:none}.setup-card input:focus{border-color:var(--accent)}.setup-actions{display:flex;gap:8px;flex-wrap:wrap}.primary{background:#1c4948;border:1px solid #3b8980;border-radius:8px;padding:10px 14px}.secondary{background:#172438;border:1px solid #34455b;border-radius:8px;padding:10px 14px}.setup-error{color:#ffb4a9!important;min-height:18px}
+    .cesium-viewer,.cesium-viewer-cesiumWidgetContainer,.cesium-widget{width:100%;height:100%}.cesium-viewer-bottom{display:none}.cesium-widget-credits{font-size:9px!important}
+    @media(max-width:760px){.app{grid-template-rows:58px 1fr}header{padding:0 13px}.top-right .status:nth-child(2){display:none}main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.sidebar{max-height:210px;padding:12px 15px;border-right:0;border-bottom:1px solid var(--line)}.sidebar h1{font-size:19px;margin:4px 0}.intro{margin-bottom:8px}.section{display:none}.location-card{padding:8px;margin:7px 0 0}.map-wrap{min-height:300px}.map-overlay{top:10px;left:10px}.map-tools{right:10px;top:10px}.map-footer{left:10px;bottom:10px}.inspector{right:10px;top:58px}}
   </style>
 </head>
 <body>
 <div class="app">
   <header>
     <div class="brand"><div class="mark">W</div><div><strong>WORLD SIMULATOR</strong><small>EXPLORE · UNDERSTAND · EXPERIMENT</small></div></div>
-    <div class="top-right"><div class="status"><span class="dot"></span> LIVE MAP</div><div class="status">PROTOTYPE 0.1</div></div>
+    <div class="top-right"><div class="status"><span class="dot"></span> CESIUM 3D GLOBE</div><div class="status">PROTOTYPE 0.2</div></div>
   </header>
   <main>
     <aside class="sidebar">
       <div class="eyebrow">THE DIGITAL EARTH PROJECT</div>
-      <h1>See the world<br>from a new angle.</h1>
-      <p class="intro">An interactive map prototype. Start with Bhopal, then expand the world one layer at a time.</p>
+      <h1>Explore Earth<br>in three dimensions.</h1>
+      <p class="intro">A global 3D globe with streamed terrain and building data. Begin in Bhopal.</p>
       <div class="location-card"><strong>⌖ Bhopal, India</strong><p>Central India · Madhya Pradesh</p></div>
       <div class="section">
         <h2>Explore locations</h2>
@@ -61,25 +56,25 @@
         </div>
       </div>
       <div class="section">
-        <h2>Map layers</h2>
-        <div class="metric"><span>Street and place data</span><span>On</span></div>
-        <div class="metric"><span>3D building shapes</span><span id="building-state">Loading</span></div>
+        <h2>World layers</h2>
+        <div class="metric"><span>Global terrain</span><span id="terrain-state">Waiting</span></div>
+        <div class="metric"><span>3D building tiles</span><span id="building-state">Waiting</span></div>
+        <div class="metric"><span>Building information</span><span>Where tagged</span></div>
         <div class="metric"><span>Live sensor data</span><span>Not connected</span></div>
         <div class="metric"><span>Simulation engine</span><span>Coming later</span></div>
       </div>
       <div class="section">
-        <h2>What this prototype is</h2>
-        <p class="note">A first step: real map geometry and available building data, displayed in a 3D view. Building coverage and height accuracy vary by location. This is not yet a precise digital twin or a live simulation.</p>
+        <h2>Data accuracy</h2>
+        <p class="note">Building shapes and labels come from OpenStreetMap-derived data. Coverage, names, heights and roof detail vary by place. This is not yet a survey-grade digital twin or a live simulation.</p>
       </div>
     </aside>
-    <section class="map-wrap" aria-label="Interactive 3D map">
-      <div id="map"></div>
-      <div class="map-overlay"><div class="map-chip">EARTH / <span id="view-label">BHOPAL</span></div><div class="map-chip">3D VIEW</div></div>
-      <div class="map-tools"><button class="tool" id="tilt">Enable 3D buildings</button><button class="tool" id="reset">Reset view</button></div>
+    <section class="map-wrap" aria-label="Interactive 3D globe">
+      <div id="cesiumContainer"></div>
+      <div class="map-overlay"><div class="map-chip">EARTH / <span id="view-label">BHOPAL</span></div><div class="map-chip">CESIUMJS · 3D TILES</div></div>
+      <div class="map-tools"><button class="tool" id="reset">Reset to Bhopal</button><button class="tool" id="settings">Ion token settings</button></div>
       <section class="inspector" id="building-inspector" aria-live="polite" aria-label="Building information">
         <div class="inspector-head"><span class="inspector-kicker">BUILDING INSPECTOR</span><button class="inspector-close" id="inspector-close" aria-label="Close inspector">×</button></div>
-        <h3 id="inspector-title">Selected building</h3>
-        <p class="inspector-sub" id="inspector-subtitle">Available map information</p>
+        <h3 id="inspector-title">Selected building</h3><p class="inspector-sub" id="inspector-subtitle">Available map information</p>
         <div class="inspector-grid">
           <div class="inspector-field"><small>Building type</small><strong id="inspector-type">—</strong></div>
           <div class="inspector-field"><small>Height</small><strong id="inspector-height">—</strong></div>
@@ -87,135 +82,129 @@
           <div class="inspector-field"><small>Address</small><strong id="inspector-address">—</strong></div>
           <div class="inspector-field" style="grid-column:1/-1"><small>Selected coordinates</small><strong id="inspector-coordinates">—</strong></div>
         </div>
-        <p class="inspector-note" id="inspector-note">Values come from available map data. Missing details are not inferred.</p>
+        <p class="inspector-note" id="inspector-note">Only attributes supplied by the source are shown.</p>
       </section>
-      <div class="map-footer">Map data © OpenStreetMap contributors · Map tiles by OpenFreeMap · 3D building detail depends on local data coverage</div>
+      <div class="map-footer">3D buildings © OpenStreetMap contributors · Cesium ion · Terrain and imagery attribution appears with the globe</div>
+      <div class="setup-shade" id="setup-shade">
+        <div class="setup-card">
+          <div class="eyebrow">ONE-TIME CONNECTION</div>
+          <h2>Connect Cesium ion</h2>
+          <p>WORLD SIMULATOR uses Cesium ion to stream global terrain and 3D buildings. Add a read-only application token here, or configure <b>CESIUM_ION_TOKEN</b> in Netlify so every visitor can load the globe.</p>
+          <input id="ion-token" type="password" autocomplete="off" placeholder="Paste your Cesium ion access token">
+          <div class="setup-actions"><button class="primary" id="connect-ion">Connect and load Earth</button><a class="secondary" href="https://ion.cesium.com/tokens" target="_blank" rel="noopener">Open token page</a></div>
+          <p class="setup-error" id="setup-error"></p>
+          <p>Use a dedicated token with only <b>assets:read</b> permission and restrict its allowed URL to this website. A browser token is visible to visitors, so it is not a secret. Never use an account-management token here.</p>
+        </div>
+      </div>
     </section>
   </main>
 </div>
-<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.147/Build/Cesium/Cesium.js"></script>
+<script src="/config.js"></script>
 <script>
 (() => {
-  const bhopal = [77.4126, 23.2599];
   const views = {
-    bhopal: {center:bhopal,zoom:13.2,pitch:58,bearing:-18,label:"BHOPAL"},
-    india: {center:[78.9629,20.5937],zoom:4.3,pitch:20,bearing:0,label:"INDIA"},
-    world: {center:[15,22],zoom:1.7,pitch:0,bearing:0,label:"WHOLE EARTH"},
-    lakes: {center:[77.365,23.255],zoom:14.8,pitch:62,bearing:-25,label:"UPPER LAKE"}
+    bhopal:{lon:77.4126,lat:23.2599,height:10500,heading:-18,pitch:-42,label:"BHOPAL"},
+    india:{lon:78.9629,lat:20.5937,height:3100000,heading:0,pitch:-70,label:"INDIA"},
+    world:{lon:15,lat:22,height:20500000,heading:0,pitch:-90,label:"WHOLE EARTH"},
+    lakes:{lon:77.365,lat:23.255,height:6500,heading:-25,pitch:-38,label:"UPPER LAKE"}
   };
-  const map = new maplibregl.Map({
-    container:"map",
-    style:"https://tiles.openfreemap.org/styles/liberty",
-    center:bhopal,zoom:13.2,pitch:58,bearing:-18,
-    maxPitch:75,antialias:false,attributionControl:true
+  const shade=document.getElementById("setup-shade");
+  const tokenInput=document.getElementById("ion-token");
+  const setupError=document.getElementById("setup-error");
+  let viewer=null, buildings=null, activeToken="";
+  const text=(id,value)=>{document.getElementById(id).textContent=value||"Not available";};
+  const safe=(value)=>value===undefined||value===null||value===""?"Not available":String(value);
+  function readProperty(feature,names){
+    for(const name of names){try{const value=feature.getProperty(name);if(value!==undefined&&value!==null&&value!=="")return value;}catch(e){}}
+    return null;
+  }
+  function openInspector(feature,position){
+    const name=readProperty(feature,["name","name:en","name:hi","name:de"])||"Unnamed building";
+    const kind=readProperty(feature,["building","class","type"]);
+    const height=readProperty(feature,["height","render_height","building:height"]);
+    const levels=readProperty(feature,["building:levels","levels","storeys"]);
+    const number=readProperty(feature,["addr:housenumber"]);
+    const street=readProperty(feature,["addr:street"]);
+    const suburb=readProperty(feature,["addr:suburb","addr:neighbourhood"]);
+    const address=[number,street,suburb].filter(Boolean).join(", ")||readProperty(feature,["addr:full"]);
+    const coord=position?Cesium.Cartographic.fromCartesian(position):null;
+    text("inspector-title",name);
+    text("inspector-subtitle","Cesium 3D building feature");
+    text("inspector-type",kind);
+    text("inspector-height",height===null?null:String(height)+(String(height).match(/[a-z]/i)?"":" m · source tag"));
+    text("inspector-levels",levels);
+    text("inspector-address",address);
+    text("inspector-coordinates",coord?Cesium.Math.toDegrees(coord.longitude).toFixed(6)+", "+Cesium.Math.toDegrees(coord.latitude).toFixed(6):null);
+    text("inspector-note","Only properties supplied by the building dataset are displayed. Missing names, heights, floors or addresses are not guessed. Click coordinates may not be the building centre.");
+    document.getElementById("building-inspector").classList.add("open");
+  }
+  function goTo(name){
+    if(!viewer)return;
+    const v=views[name];if(!v)return;
+    text("view-label",v.label);
+    document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button.dataset.view===name));
+    viewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(v.lon,v.lat,v.height),orientation:{heading:Cesium.Math.toRadians(v.heading),pitch:Cesium.Math.toRadians(v.pitch),roll:0},duration:2.2});
+  }
+  async function initialize(token){
+    if(!token){shade.style.display="grid";return;}
+    activeToken=token;Cesium.Ion.defaultAccessToken=token;
+    setupError.textContent="";shade.style.display="none";
+    if(viewer){viewer.destroy();viewer=null;}
+    try{
+      viewer=new Cesium.Viewer("cesiumContainer",{
+        terrain:Cesium.Terrain.fromWorldTerrain(),
+        animation:false,timeline:false,baseLayerPicker:false,geocoder:false,
+        homeButton:false,sceneModePicker:false,navigationHelpButton:false,
+        fullscreenButton:false,infoBox:false,selectionIndicator:false,
+        requestRenderMode:true,maximumRenderTimeChange:Infinity,
+        targetFrameRate:20,scene3DOnly:true,msaaSamples:1
+      });
+      viewer.resolutionScale=Math.min(window.devicePixelRatio||1,0.8);
+      viewer.scene.globe.enableLighting=false;
+      viewer.scene.globe.depthTestAgainstTerrain=false;
+      viewer.scene.screenSpaceCameraController.minimumZoomDistance=90;
+      viewer.scene.screenSpaceCameraController.maximumZoomDistance=35000000;
+      text("terrain-state","Loading");
+      text("building-state","Loading");
+      const buildingTileset=await Cesium.createOsmBuildingsAsync();
+      buildings=viewer.scene.primitives.add(buildingTileset);
+      text("building-state","Global · OSM data");
+      text("terrain-state","Connected");
+      viewer.screenSpaceEventHandler.setInputAction((movement)=>{
+        const picked=viewer.scene.pick(movement.position);
+        if(!picked||typeof picked.getProperty!=="function")return;
+        let worldPosition=null;
+        if(viewer.scene.pickPositionSupported){try{worldPosition=viewer.scene.pickPosition(movement.position);}catch(e){}}
+        if(!worldPosition){const ray=viewer.camera.getPickRay(movement.position);worldPosition=ray?viewer.scene.globe.pick(ray,viewer.scene):null;}
+        openInspector(picked,worldPosition);
+      },Cesium.ScreenSpaceEventType.LEFT_CLICK);
+      viewer.camera.flyTo({destination:Cesium.Cartesian3.fromDegrees(views.bhopal.lon,views.bhopal.lat,views.bhopal.height),orientation:{heading:Cesium.Math.toRadians(views.bhopal.heading),pitch:Cesium.Math.toRadians(views.bhopal.pitch),roll:0},duration:0});
+      window.addEventListener("resize",()=>{if(viewer)viewer.resize();});
+    }catch(error){
+      console.error("Cesium initialization failed",error);
+      if(viewer){viewer.destroy();viewer=null;}
+      shade.style.display="grid";
+      setupError.textContent="Could not connect. Check the token, its assets:read permission and allowed website URL, then try again.";
+      text("terrain-state","Connection failed");text("building-state","Unavailable");
+    }
+  }
+  document.getElementById("connect-ion").addEventListener("click",()=>{
+    const token=tokenInput.value.trim();
+    if(!token){setupError.textContent="Enter your Cesium ion token first.";return;}
+    try{localStorage.setItem("worldSimulatorIonToken",token);}catch(e){}
+    initialize(token);
   });
-  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
-  map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
-
-  const inspector = document.getElementById("building-inspector");
-  const fieldText = (id, value) => { document.getElementById(id).textContent = value || "Not available"; };
-  function showBuildingInfo(feature, lngLat){
-    const p = feature.properties || {};
-    const name = p.name || p["name:en"] || p["name:hi"] || "Unnamed building";
-    const rawHeight = p.height;
-    const renderedHeight = p.render_height;
-    let heightText = "Not available";
-    if (rawHeight !== undefined && rawHeight !== null && rawHeight !== "") heightText = String(rawHeight) + " m (map tag)";
-    else if (renderedHeight !== undefined && renderedHeight !== null && renderedHeight !== "") heightText = String(renderedHeight) + " m (render estimate)";
-    const addressParts = [p["addr:housenumber"],p["addr:street"],p["addr:suburb"] || p["addr:neighbourhood"]].filter(Boolean);
-    document.getElementById("inspector-title").textContent = name;
-    document.getElementById("inspector-subtitle").textContent = p.id ? "Map feature ID: " + p.id : "Building feature selected";
-    fieldText("inspector-type", p.building || p.class);
-    fieldText("inspector-height", heightText);
-    fieldText("inspector-levels", p["building:levels"] || p.levels);
-    fieldText("inspector-address", addressParts.length ? addressParts.join(", ") : (p["addr:full"] || null));
-    fieldText("inspector-coordinates", lngLat.lng.toFixed(6) + ", " + lngLat.lat.toFixed(6));
-    document.getElementById("inspector-note").textContent = "Only attributes supplied by the map are shown. The height may be an approximate rendering value, and the selected coordinates mark your click—not necessarily the building's centre.";
-    inspector.classList.add("open");
-  }
-  document.getElementById("inspector-close").addEventListener("click",()=>inspector.classList.remove("open"));
-  function enableBuildingPicking(){
-    if(!map.getLayer("world-simulator-buildings")) return;
-    map.on("click","world-simulator-buildings",e=>{
-      const feature = e.features && e.features[0];
-      if(feature) showBuildingInfo(feature,e.lngLat);
-    });
-    map.on("mouseenter","world-simulator-buildings",()=>{map.getCanvas().style.cursor="pointer";});
-    map.on("mouseleave","world-simulator-buildings",()=>{map.getCanvas().style.cursor="";});
-  }
-  let buildingsOn = false;
-  let roadDetailOn = false;
-  function addRoadDetail(labelLayer){
-    if(roadDetailOn || !map.getSource("openmaptiles")) return;
-    // Emphasise major routes while leaving the underlying street network visible.
-    const majorRoads = ["motorway","trunk","primary","secondary","tertiary"];
-    map.addLayer({
-      id:"world-simulator-road-casing",type:"line",source:"openmaptiles","source-layer":"transportation",
-      minzoom:10,filter:["in",["get","class"],["literal",majorRoads]],
-      layout:{"line-cap":"round","line-join":"round"},
-      paint:{
-        "line-color":"#27394a",
-        "line-width":["interpolate",["linear"],["zoom"],10,1.8,14,4.2,18,8],
-        "line-opacity":0.78
-      }
-    },labelLayer && labelLayer.id);
-    map.addLayer({
-      id:"world-simulator-road-surface",type:"line",source:"openmaptiles","source-layer":"transportation",
-      minzoom:10,filter:["in",["get","class"],["literal",majorRoads]],
-      layout:{"line-cap":"round","line-join":"round"},
-      paint:{
-        "line-color":["match",["get","class"],"motorway","#e6b66f","trunk","#d8b47c","primary","#c7b18e","secondary","#a9b7bd","tertiary","#879ba7","#879ba7"],
-        "line-width":["interpolate",["linear"],["zoom"],10,0.8,14,2.2,18,5],
-        "line-opacity":0.96
-      }
-    },labelLayer && labelLayer.id);
-    roadDetailOn = true;
-  }
-  function addBuildings(){
-    if(buildingsOn || !map.getSource("openmaptiles")) return;
-    const layers = map.getStyle().layers || [];
-    const labelLayer = layers.find(l => l.type === "symbol" && l.layout && l.layout["text-field"]);
-    addRoadDetail(labelLayer);
-    map.addLayer({
-      id:"world-simulator-buildings",type:"fill-extrusion",source:"openmaptiles", "source-layer":"building",
-      minzoom:12.5,
-      filter:["all",["!=",["get","hide_3d"],true]],
-      paint:{
-        "fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],["get","height"],8],0,"#9aabb0",18,"#c1ad8d",45,"#d8c39d",100,"#e2d1ad"],
-        "fill-extrusion-height":["coalesce",["get","render_height"],["get","height"],8],
-        "fill-extrusion-base":["coalesce",["get","render_min_height"],["get","min_height"],0],
-        "fill-extrusion-opacity":0.94,
-        "fill-extrusion-vertical-gradient":true
-      }
-    },labelLayer && labelLayer.id);
-    map.addLayer({
-      id:"world-simulator-building-footprints",type:"line",source:"openmaptiles","source-layer":"building",
-      minzoom:13,
-      filter:["all",["!=",["get","hide_3d"],true]],
-      paint:{"line-color":"#536675","line-width":["interpolate",["linear"],["zoom"],13,0.35,17,0.9],"line-opacity":0.62}
-    },labelLayer && labelLayer.id);
-    buildingsOn = true;
-    enableBuildingPicking();
-    document.getElementById("building-state").textContent = "Enhanced · data varies";
-    document.getElementById("tilt").textContent = "3D buildings enabled";
-  }
-  map.on("load", () => {
-    addBuildings();
-    map.setProjection({type:"globe"});
+  document.getElementById("settings").addEventListener("click",()=>{
+    tokenInput.value="";setupError.textContent="";shade.style.display="grid";
   });
-  map.on("error", e => console.warn("Map resource issue:",e && e.error ? e.error.message : e));
-  function setView(name){
-    const v=views[name]; if(!v) return;
-    document.getElementById("view-label").textContent=v.label;
-    document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
-    map.flyTo({center:v.center,zoom:v.zoom,pitch:v.pitch,bearing:v.bearing,duration:1500,essential:true});
-    if(name==="bhopal" || name==="lakes") addBuildings();
-  }
-  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
-  document.getElementById("tilt").addEventListener("click",()=>{
-    addBuildings(); map.easeTo({pitch:Math.max(map.getPitch(),58),duration:700});
-  });
-  document.getElementById("reset").addEventListener("click",()=>setView("bhopal"));
+  document.getElementById("reset").addEventListener("click",()=>goTo("bhopal"));
+  document.getElementById("inspector-close").addEventListener("click",()=>document.getElementById("building-inspector").classList.remove("open"));
+  document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>goTo(button.dataset.view)));
+  const configured=window.WORLD_SIMULATOR_CONFIG&&window.WORLD_SIMULATOR_CONFIG.cesiumIonToken;
+  let saved="";try{saved=localStorage.getItem("worldSimulatorIonToken")||"";}catch(e){}
+  const token=configured||saved;
+  if(token)initialize(token);
 })();
 </script>
 </body>
