@@ -25,6 +25,16 @@
     .map-wrap{position:relative;min-width:0;min-height:0}#map{position:absolute;inset:0;background:#101d2a}.map-overlay{position:absolute;z-index:1;top:16px;left:16px;display:flex;gap:8px;flex-wrap:wrap}.map-chip{background:#0b1422eF;border:1px solid #34455b;border-radius:8px;padding:8px 11px;font-size:11px;backdrop-filter:blur(10px)}
     .map-tools{position:absolute;z-index:1;right:16px;top:16px;display:grid;gap:8px}.tool{background:#0b1422ed;border:1px solid #34455b;border-radius:8px;padding:9px 12px;font-size:11px}.tool:hover{border-color:var(--accent)}
     .map-footer{position:absolute;z-index:1;left:16px;bottom:16px;max-width:min(520px,calc(100% - 32px));background:#0b1422eF;border:1px solid #34455b;border-radius:9px;padding:9px 12px;color:#aabbd0;font-size:10px;backdrop-filter:blur(10px)}
+    .inspector{position:absolute;z-index:2;right:16px;top:66px;width:min(310px,calc(100% - 32px));background:#0d1725f5;border:1px solid #40546b;border-radius:12px;padding:15px;box-shadow:0 16px 42px #0008;backdrop-filter:blur(14px);display:none}
+    .inspector.open{display:block}.inspector-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}
+    .inspector-kicker{color:var(--accent);font-size:9px;font-weight:800;letter-spacing:.17em}.inspector h3{font-size:17px;margin:5px 0 3px}
+    .inspector-sub{font-size:10px;color:var(--muted);margin:0 0 12px}.inspector-close{border:1px solid var(--line);background:#172438;border-radius:7px;width:28px;height:28px}
+    .inspector-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inspector-field{background:#142235;border:1px solid #26394e;border-radius:8px;padding:9px;min-width:0}
+    .inspector-field small{display:block;color:#91a6bd;font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+    .inspector-field strong{display:block;color:#edf4ff;font-size:12px;font-weight:600;overflow-wrap:anywhere}
+    .inspector-note{font-size:10px;color:#9aadc2;line-height:1.45;margin:11px 0 0}
+    .map-canvas-building{cursor:pointer}
+
     .maplibregl-ctrl-group{background:#101927!important;border:1px solid #34455b!important}.maplibregl-ctrl button span{filter:invert(1)}.maplibregl-ctrl-attrib{background:#0b1422d9!important;color:#aabbd0!important}.maplibregl-ctrl-attrib a{color:#69d5c4!important}
     @media(max-width:760px){.app{grid-template-rows:58px 1fr}header{padding:0 13px}.top-right .status:nth-child(2){display:none}main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.sidebar{max-height:220px;padding:14px 15px;border-right:0;border-bottom:1px solid var(--line)}.sidebar h1{font-size:20px;margin:4px 0}.intro{margin-bottom:10px}.section{display:none}.location-card{padding:9px;margin:8px 0 0}.map-wrap{min-height:300px}.map-overlay{top:10px;left:10px}.map-tools{right:10px;top:10px}.map-footer{left:10px;bottom:10px}}
   </style>
@@ -66,6 +76,19 @@
       <div id="map"></div>
       <div class="map-overlay"><div class="map-chip">EARTH / <span id="view-label">BHOPAL</span></div><div class="map-chip">3D VIEW</div></div>
       <div class="map-tools"><button class="tool" id="tilt">Enable 3D buildings</button><button class="tool" id="reset">Reset view</button></div>
+      <section class="inspector" id="building-inspector" aria-live="polite" aria-label="Building information">
+        <div class="inspector-head"><span class="inspector-kicker">BUILDING INSPECTOR</span><button class="inspector-close" id="inspector-close" aria-label="Close inspector">×</button></div>
+        <h3 id="inspector-title">Selected building</h3>
+        <p class="inspector-sub" id="inspector-subtitle">Available map information</p>
+        <div class="inspector-grid">
+          <div class="inspector-field"><small>Building type</small><strong id="inspector-type">—</strong></div>
+          <div class="inspector-field"><small>Height</small><strong id="inspector-height">—</strong></div>
+          <div class="inspector-field"><small>Floors</small><strong id="inspector-levels">—</strong></div>
+          <div class="inspector-field"><small>Address</small><strong id="inspector-address">—</strong></div>
+          <div class="inspector-field" style="grid-column:1/-1"><small>Selected coordinates</small><strong id="inspector-coordinates">—</strong></div>
+        </div>
+        <p class="inspector-note" id="inspector-note">Values come from available map data. Missing details are not inferred.</p>
+      </section>
       <div class="map-footer">Map data © OpenStreetMap contributors · Map tiles by OpenFreeMap · 3D building detail depends on local data coverage</div>
     </section>
   </main>
@@ -88,6 +111,38 @@
   });
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
   map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+
+  const inspector = document.getElementById("building-inspector");
+  const fieldText = (id, value) => { document.getElementById(id).textContent = value || "Not available"; };
+  function showBuildingInfo(feature, lngLat){
+    const p = feature.properties || {};
+    const name = p.name || p["name:en"] || p["name:hi"] || "Unnamed building";
+    const rawHeight = p.height;
+    const renderedHeight = p.render_height;
+    let heightText = "Not available";
+    if (rawHeight !== undefined && rawHeight !== null && rawHeight !== "") heightText = String(rawHeight) + " m (map tag)";
+    else if (renderedHeight !== undefined && renderedHeight !== null && renderedHeight !== "") heightText = String(renderedHeight) + " m (render estimate)";
+    const addressParts = [p["addr:housenumber"],p["addr:street"],p["addr:suburb"] || p["addr:neighbourhood"]].filter(Boolean);
+    document.getElementById("inspector-title").textContent = name;
+    document.getElementById("inspector-subtitle").textContent = p.id ? "Map feature ID: " + p.id : "Building feature selected";
+    fieldText("inspector-type", p.building || p.class);
+    fieldText("inspector-height", heightText);
+    fieldText("inspector-levels", p["building:levels"] || p.levels);
+    fieldText("inspector-address", addressParts.length ? addressParts.join(", ") : (p["addr:full"] || null));
+    fieldText("inspector-coordinates", lngLat.lng.toFixed(6) + ", " + lngLat.lat.toFixed(6));
+    document.getElementById("inspector-note").textContent = "Only attributes supplied by the map are shown. The height may be an approximate rendering value, and the selected coordinates mark your click—not necessarily the building's centre.";
+    inspector.classList.add("open");
+  }
+  document.getElementById("inspector-close").addEventListener("click",()=>inspector.classList.remove("open"));
+  function enableBuildingPicking(){
+    if(!map.getLayer("world-simulator-buildings")) return;
+    map.on("click","world-simulator-buildings",e=>{
+      const feature = e.features && e.features[0];
+      if(feature) showBuildingInfo(feature,e.lngLat);
+    });
+    map.on("mouseenter","world-simulator-buildings",()=>{map.getCanvas().style.cursor="pointer";});
+    map.on("mouseleave","world-simulator-buildings",()=>{map.getCanvas().style.cursor="";});
+  }
   let buildingsOn = false;
   let roadDetailOn = false;
   function addRoadDetail(labelLayer){
@@ -140,6 +195,7 @@
       paint:{"line-color":"#536675","line-width":["interpolate",["linear"],["zoom"],13,0.35,17,0.9],"line-opacity":0.62}
     },labelLayer && labelLayer.id);
     buildingsOn = true;
+    enableBuildingPicking();
     document.getElementById("building-state").textContent = "Enhanced · data varies";
     document.getElementById("tilt").textContent = "3D buildings enabled";
   }
