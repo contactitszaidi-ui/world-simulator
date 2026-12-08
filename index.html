@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d16">
+  <meta name="description" content="WORLD SIMULATOR — explore the real world in an interactive 3D map.">
+  <title>WORLD SIMULATOR — Explore Earth</title>
+  <link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link rel="preconnect" href="https://tiles.openfreemap.org">
+  <style>
+    :root{color-scheme:dark;--bg:#080d16;--panel:#101927;--line:#233247;--muted:#8fa2ba;--text:#edf4ff;--accent:#69d5c4;--gold:#f2c879}
+    *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    button{font:inherit;color:inherit;cursor:pointer} .app{height:100%;display:grid;grid-template-rows:66px 1fr}
+    header{display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#0b121e;z-index:3}
+    .brand{display:flex;align-items:center;gap:12px}.mark{width:34px;height:34px;border:1px solid #3c7f7b;border-radius:11px;display:grid;place-items:center;color:var(--accent);font-weight:800;font-size:18px;background:#102b2d}
+    .brand strong{letter-spacing:.13em;font-size:13px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em;margin-top:2px}
+    .top-right{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.status{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:20px}.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px #69d5c488}
+    main{min-height:0;display:grid;grid-template-columns:310px 1fr}.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:22px 18px;overflow:auto;z-index:2}
+    .eyebrow{color:var(--accent);font-size:10px;letter-spacing:.19em;font-weight:700}.sidebar h1{font-size:25px;line-height:1.12;margin:8px 0 9px;letter-spacing:-.04em}.intro{color:var(--muted);font-size:12px;margin:0 0 22px}
+    .section{border-top:1px solid var(--line);padding-top:17px;margin-top:18px}.section h2{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#b7c6d9;margin:0 0 12px}
+    .location-card{border:1px solid #31504f;background:linear-gradient(135deg,#142d31,#14202c);border-radius:12px;padding:13px;margin-bottom:10px}.location-card strong{font-size:14px}.location-card p{font-size:11px;color:#a9bac8;margin:4px 0 0}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.action{background:#172438;border:1px solid var(--line);padding:10px;border-radius:9px;text-align:left;font-size:11px}.action:hover,.action.active{border-color:#69d5c4;color:var(--accent);background:#173033}
+    .note{font-size:11px;color:var(--muted);line-height:1.55}.metric{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1c2a3a;font-size:11px}.metric span:last-child{color:#d5e3f2}
+    .map-wrap{position:relative;min-width:0;min-height:0}#map{position:absolute;inset:0;background:#101d2a}.map-overlay{position:absolute;z-index:1;top:16px;left:16px;display:flex;gap:8px;flex-wrap:wrap}.map-chip{background:#0b1422eF;border:1px solid #34455b;border-radius:8px;padding:8px 11px;font-size:11px;backdrop-filter:blur(10px)}
+    .map-tools{position:absolute;z-index:1;right:16px;top:16px;display:grid;gap:8px}.tool{background:#0b1422ed;border:1px solid #34455b;border-radius:8px;padding:9px 12px;font-size:11px}.tool:hover{border-color:var(--accent)}
+    .map-footer{position:absolute;z-index:1;left:16px;bottom:16px;max-width:min(520px,calc(100% - 32px));background:#0b1422eF;border:1px solid #34455b;border-radius:9px;padding:9px 12px;color:#aabbd0;font-size:10px;backdrop-filter:blur(10px)}
+    .maplibregl-ctrl-group{background:#101927!important;border:1px solid #34455b!important}.maplibregl-ctrl button span{filter:invert(1)}.maplibregl-ctrl-attrib{background:#0b1422d9!important;color:#aabbd0!important}.maplibregl-ctrl-attrib a{color:#69d5c4!important}
+    @media(max-width:760px){.app{grid-template-rows:58px 1fr}header{padding:0 13px}.top-right .status:nth-child(2){display:none}main{grid-template-columns:1fr;grid-template-rows:auto 1fr}.sidebar{max-height:220px;padding:14px 15px;border-right:0;border-bottom:1px solid var(--line)}.sidebar h1{font-size:20px;margin:4px 0}.intro{margin-bottom:10px}.section{display:none}.location-card{padding:9px;margin:8px 0 0}.map-wrap{min-height:300px}.map-overlay{top:10px;left:10px}.map-tools{right:10px;top:10px}.map-footer{left:10px;bottom:10px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="mark">W</div><div><strong>WORLD SIMULATOR</strong><small>EXPLORE · UNDERSTAND · EXPERIMENT</small></div></div>
+    <div class="top-right"><div class="status"><span class="dot"></span> LIVE MAP</div><div class="status">PROTOTYPE 0.1</div></div>
+  </header>
+  <main>
+    <aside class="sidebar">
+      <div class="eyebrow">THE DIGITAL EARTH PROJECT</div>
+      <h1>See the world<br>from a new angle.</h1>
+      <p class="intro">An interactive map prototype. Start with Bhopal, then expand the world one layer at a time.</p>
+      <div class="location-card"><strong>⌖ Bhopal, India</strong><p>Central India · Madhya Pradesh</p></div>
+      <div class="section">
+        <h2>Explore locations</h2>
+        <div class="actions">
+          <button class="action active" data-view="bhopal">Bhopal 3D</button>
+          <button class="action" data-view="india">India</button>
+          <button class="action" data-view="world">Whole Earth</button>
+          <button class="action" data-view="lakes">Upper Lake</button>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Map layers</h2>
+        <div class="metric"><span>Street and place data</span><span>On</span></div>
+        <div class="metric"><span>3D building shapes</span><span id="building-state">Loading</span></div>
+        <div class="metric"><span>Live sensor data</span><span>Not connected</span></div>
+        <div class="metric"><span>Simulation engine</span><span>Coming later</span></div>
+      </div>
+      <div class="section">
+        <h2>What this prototype is</h2>
+        <p class="note">A first step: real map geometry and available building data, displayed in a 3D view. Building coverage and height accuracy vary by location. This is not yet a precise digital twin or a live simulation.</p>
+      </div>
+    </aside>
+    <section class="map-wrap" aria-label="Interactive 3D map">
+      <div id="map"></div>
+      <div class="map-overlay"><div class="map-chip">EARTH / <span id="view-label">BHOPAL</span></div><div class="map-chip">3D VIEW</div></div>
+      <div class="map-tools"><button class="tool" id="tilt">Enable 3D buildings</button><button class="tool" id="reset">Reset view</button></div>
+      <div class="map-footer">Map data © OpenStreetMap contributors · Map tiles by OpenFreeMap · 3D building detail depends on local data coverage</div>
+    </section>
+  </main>
+</div>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+(() => {
+  const bhopal = [77.4126, 23.2599];
+  const views = {
+    bhopal: {center:bhopal,zoom:13.2,pitch:58,bearing:-18,label:"BHOPAL"},
+    india: {center:[78.9629,20.5937],zoom:4.3,pitch:20,bearing:0,label:"INDIA"},
+    world: {center:[15,22],zoom:1.7,pitch:0,bearing:0,label:"WHOLE EARTH"},
+    lakes: {center:[77.365,23.255],zoom:14.8,pitch:62,bearing:-25,label:"UPPER LAKE"}
+  };
+  const map = new maplibregl.Map({
+    container:"map",
+    style:"https://tiles.openfreemap.org/styles/liberty",
+    center:bhopal,zoom:13.2,pitch:58,bearing:-18,
+    maxPitch:75,antialias:false,attributionControl:true
+  });
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
+  map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+  let buildingsOn = false;
+  function addBuildings(){
+    if(buildingsOn || !map.getSource("openmaptiles")) return;
+    const layers = map.getStyle().layers || [];
+    const labelLayer = layers.find(l => l.type === "symbol" && l.layout && l.layout["text-field"]);
+    map.addLayer({
+      id:"world-simulator-buildings",type:"fill-extrusion",source:"openmaptiles", "source-layer":"building",
+      minzoom:13,
+      filter:["all",["!=",["get","hide_3d"],true]],
+      paint:{
+        "fill-extrusion-color":["interpolate",["linear"],["coalesce",["get","render_height"],["get","height"],8],0,"#78919b",35,"#b8a78c",100,"#d6c5a2"],
+        "fill-extrusion-height":["coalesce",["get","render_height"],["get","height"],8],
+        "fill-extrusion-base":["coalesce",["get","render_min_height"],["get","min_height"],0],
+        "fill-extrusion-opacity":0.88
+      }
+    },labelLayer && labelLayer.id);
+    buildingsOn = true;
+    document.getElementById("building-state").textContent = "On where available";
+    document.getElementById("tilt").textContent = "3D buildings enabled";
+  }
+  map.on("load", () => {
+    addBuildings();
+    map.setProjection({type:"globe"});
+  });
+  map.on("error", e => console.warn("Map resource issue:",e && e.error ? e.error.message : e));
+  function setView(name){
+    const v=views[name]; if(!v) return;
+    document.getElementById("view-label").textContent=v.label;
+    document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+    map.flyTo({center:v.center,zoom:v.zoom,pitch:v.pitch,bearing:v.bearing,duration:1500,essential:true});
+    if(name==="bhopal" || name==="lakes") addBuildings();
+  }
+  document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+  document.getElementById("tilt").addEventListener("click",()=>{
+    addBuildings(); map.easeTo({pitch:Math.max(map.getPitch(),58),duration:700});
+  });
+  document.getElementById("reset").addEventListener("click",()=>setView("bhopal"));
+})();
+</script>
+</body>
+</html>
